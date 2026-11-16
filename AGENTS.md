@@ -457,6 +457,8 @@ behavior. What's load-bearing here:
   dropped: `init-failed`, `save-auth-failed`, `session-not-saved` (warn),
   `credential-login-failed` (username only, never the password),
   `save-timeout`/`save-failed`, `detail-load-failed`, `modal-open-failed`,
+  `edit-failed` (the add/remove/swap loop threw inside `withEditModal`; the
+  snapshot is taken there, before the throwaway page closes),
   `confirm-dialog-timeout`, `member-search-timeout`, `filter-failed`,
   `navigate-timeout` (warn), `navigate-timeout-continue` (warn), and the
   bot's `config-error`/`roster-error`/`job-error`/`init-failed`. Precondition

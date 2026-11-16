@@ -587,7 +587,28 @@ export class CourtReserveClient {
             await pauseForAction();
             this.logger.info("edit modal opened", { event: "modal-opened", bookingId: booking.bookingId });
 
-            const changed = await run(page, modal);
+            let changed: boolean;
+            try {
+                changed = await run(page, modal);
+            } catch (err) {
+                // Snapshot before the throwaway page is closed in `finally`: by the
+                // time this error reaches the caller, the edit modal is gone and only
+                // the bookings list would be left to capture. The edit-modal DOM is
+                // the diagnostic that matters (e.g. whether the member-search box
+                // rendered at all on a full reservation).
+                const snapshot = await captureFailure(page);
+                this.logger.error(
+                    `edit failed for booking ${booking.bookingId}: ${err instanceof Error ? err.message : err}`,
+                    {
+                        event: "edit-failed",
+                        bookingId: booking.bookingId,
+                        message: err instanceof Error ? err.message : String(err),
+                        stack: err instanceof Error ? err.stack : undefined,
+                        snapshot,
+                    },
+                );
+                throw err;
+            }
 
             if (changed) {
                 // Clear the search box and blur it first: the last search of a
