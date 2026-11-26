@@ -209,12 +209,13 @@ type ResolvedClientOptions = {
 
 /**
  * Readiness targets for the bookings list, either of which is enough. The list
- * shell renders for an authenticated session; the portal's "LOG IN" link means
- * the request bounced to the portal because the saved session was stale — which
- * is a usable page too (`isLoggedIn` then reports it) rather than a hang, so
- * waiting on the list shell alone would stall `init()` for the full budget.
+ * shell renders for an authenticated session (the new UI's "My Bookings"
+ * heading); the portal's "LOG IN" link means the request bounced to the portal
+ * because the saved session was stale — which is a usable page too (`isLoggedIn`
+ * then reports it) rather than a hang, so waiting on the list shell alone would
+ * stall `init()` for the full budget.
  */
-const BOOKINGS_LIST_READY = ['[data-testid="booking-list-active"]', '[data-testid="pending-disclosures"]', LOGIN_LINK_SELECTOR];
+const BOOKINGS_LIST_READY = ['h1:has-text("My Bookings")', '[data-testid="pending-disclosures"]', LOGIN_LINK_SELECTOR];
 
 export class CourtReserveClient {
     private context?: BrowserContext;

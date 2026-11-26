@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Browser, Page } from "playwright";
-import { getBookingsFound, collectBookingSessions, editBooking } from "../../src/booking";
+import { getBookingsFound, collectBookingSessions } from "../../src/booking";
 import { connectSharedBrowser, loadFixture } from "./setup";
 
 describe("functional: booking scraping", () => {
@@ -18,9 +18,9 @@ describe("functional: booking scraping", () => {
     });
 
     describe("getBookingsFound", () => {
-        it("returns 1 for one-booking-two-people page", async () => {
-            await loadFixture(page, "one-booking-two-people.html");
-            await expect(getBookingsFound(page)).resolves.toBe(1);
+        it("returns 4 for the four-booking page", async () => {
+            await loadFixture(page, "bookings-nov.html");
+            await expect(getBookingsFound(page)).resolves.toBe(4);
         });
     });
 
@@ -31,88 +31,98 @@ describe("functional: booking scraping", () => {
             expect(sessions).toHaveLength(0);
         });
 
-        it("returns one booking session with correct date and court", async () => {
-            await loadFixture(page, "one-booking-two-people.html");
+        it("returns one session per booking card", async () => {
+            await loadFixture(page, "bookings-nov.html");
+            const sessions = await collectBookingSessions(page);
+            expect(sessions).toHaveLength(4);
+        });
+
+        it("parses id, weekday, court and times from the first booking", async () => {
+            await loadFixture(page, "bookings-nov.html");
             const sessions = await collectBookingSessions(page);
 
-            expect(sessions).toHaveLength(1);
-            expect(sessions[0].bookingId).toBe("58800347");
-            expect(sessions[0].dayOfWeek).toBe("Tue");
-            expect(sessions[0].courtNumber).toBe(10);
+            expect(sessions[0].bookingId).toBe("63603216");
+            expect(sessions[0].dayOfWeek).toBe("Mon");
+            expect(sessions[0].courtNumber).toBe(2);
             expect(sessions[0].courtLocation).toBe("Mukilteo");
             expect(sessions[0].startTime).toBeInstanceOf(Date);
             expect(sessions[0].endTime).toBeInstanceOf(Date);
         });
 
         it("parses the start and end times correctly", async () => {
-            await loadFixture(page, "one-booking-two-people.html");
+            await loadFixture(page, "bookings-nov.html");
             const sessions = await collectBookingSessions(page);
 
-            expect(sessions[0].startTime.getHours()).toBe(21);
-            expect(sessions[0].startTime.getMinutes()).toBe(0);
-            expect(sessions[0].endTime.getHours()).toBe(22);
-            expect(sessions[0].endTime.getMinutes()).toBe(0);
+            expect(sessions[0].startTime.getHours()).toBe(18);
+            expect(sessions[0].startTime.getMinutes()).toBe(30);
+            expect(sessions[0].endTime.getHours()).toBe(20);
+            expect(sessions[0].endTime.getMinutes()).toBe(30);
         });
 
-        it("parses the two players from the booking", async () => {
-            await loadFixture(page, "one-booking-two-people.html");
+        it("parses the players from the booking", async () => {
+            await loadFixture(page, "bookings-nov.html");
             const sessions = await collectBookingSessions(page);
 
-            expect(sessions[0].players).toHaveLength(2);
+            expect(sessions[0].players).toHaveLength(11);
             expect(sessions[0].players[0]).toBe("Lin Dan");
-            expect(sessions[0].players[1]).toContain("Viktor Axelsen");
+            expect(sessions[0].players[1]).toBe("Viktor Axelsen");
+            expect(sessions[0].players).toContain("Lee Chong Wei");
         });
 
-        it("skips bookings owned by someone else", async () => {
-            await loadFixture(page, "booking-by-other-people.html");
+        it("reports every court on a multi-court booking", async () => {
+            await loadFixture(page, "bookings-nov.html");
             const sessions = await collectBookingSessions(page);
 
-            expect(sessions).toHaveLength(2);
-            expect(sessions[0].dayOfWeek).toBe("Tue");
-            expect(sessions[0].courtLocation).toBe("Mukilteo");
-            expect(sessions[0].courtNumber).toBe(10);
-            expect(sessions[1].dayOfWeek).toBe("Sat");
-            expect(sessions[1].courtLocation).toBe("Mukilteo");
-            expect(sessions[1].courtNumber).toBe(1);
+            expect(sessions[0].courtNumbers).toEqual([2, 4, 5, 6, 7]);
+            expect(sessions[0].courtNumber).toBe(2);
         });
 
-        // Built inline rather than from test/data: there is no pruned capture of
-        // a multi-court card, and the shape that matters is the court row, which
-        // the site renders as one comma-separated run per reservation.
-        const MULTI_COURT_CARD = `
-            <div data-testid="booking-list-active">
-              <div data-testid="booking-card-wrapper-999001">
-                <div data-testid="details-btn">Edit Reservation</div>
-                <div data-testid="row-date-and-times">Mon, Oct 19th, 6:30 PM - 8:30 PM</div>
-                <div data-testid="row-courts">Mukilteo 8, Mukilteo 9, Mukilteo 10, Mukilteo 11, Mukilteo 12</div>
-                <div data-testid="row-members">Viktor Axelsen, Chen Long</div>
+        // Built inline rather than from test/data: the new capture is all
+        // multi-court, owned cards, so a single-court card and a non-owned card
+        // are hand-built with the current markup shape.
+        const SINGLE_COURT_CARD = `
+            <div>
+              <div>1 Bookings Found</div>
+              <div class="booking-card-desktop booking-card-desktop-999001">
+                <div class="booking-card-desktop-actions">
+                  <button><span>Edit Reservation</span></button>
+                </div>
+                <i class="fa fa-light fa-calendar-clock"></i><div class="row-text">Mon, Oct 19th,  6:30 PM - 8:30 PM</div>
+                <i class="fa fa-light fa-table-cells-large"></i><div class="row-text">Mukilteo 10</div>
+                <i class="fa fa-light fa-user-group"></i><div class="row-text">Viktor Axelsen, Chen Long</div>
               </div>
             </div>`;
 
-        it("keeps a multi-court booking's location a real location", async () => {
-            await page.setContent(MULTI_COURT_CARD);
+        it("reports a single-court booking as a one-court span", async () => {
+            await page.setContent(SINGLE_COURT_CARD);
 
             const sessions = await collectBookingSessions(page);
 
             expect(sessions).toHaveLength(1);
+            expect(sessions[0].courtNumbers).toEqual([10]);
+            expect(sessions[0].courtNumber).toBe(10);
             expect(sessions[0].courtLocation).toBe("Mukilteo");
         });
 
-        it("reports every court on a multi-court booking", async () => {
-            await page.setContent(MULTI_COURT_CARD);
+        const NOT_OWNED_CARD = `
+            <div>
+              <div>1 Bookings Found</div>
+              <div class="booking-card-desktop booking-card-desktop-999002">
+                <div class="booking-card-desktop-actions">
+                  <button><span>Details</span></button>
+                </div>
+                <i class="fa fa-light fa-calendar-clock"></i><div class="row-text">Tue, Oct 20th,  6:30 PM - 8:30 PM</div>
+                <i class="fa fa-light fa-table-cells-large"></i><div class="row-text">Mukilteo 1</div>
+                <i class="fa fa-light fa-user-group"></i><div class="row-text">Lin Dan</div>
+              </div>
+            </div>`;
+
+        it("skips bookings owned by someone else", async () => {
+            await page.setContent(NOT_OWNED_CARD);
 
             const sessions = await collectBookingSessions(page);
 
-            expect(sessions[0].courtNumbers).toEqual([8, 9, 10, 11, 12]);
-            expect(sessions[0].courtNumber).toBe(8);
-        });
-
-        it("reports a single-court booking as a one-court span", async () => {
-            await loadFixture(page, "one-booking-two-people.html");
-
-            const sessions = await collectBookingSessions(page);
-
-            expect(sessions[0].courtNumbers).toEqual([10]);
+            expect(sessions).toHaveLength(0);
         });
     });
 });

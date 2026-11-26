@@ -83,11 +83,15 @@ export function parsePlayers(playersText: string): string[] {
     return playersText.split(",").map((p) => p.trim());
 }
 
-export function parseBookingId(wrapperTestId: string): string {
-    const match = /^booking-card-wrapper-(\d+)$/.exec(wrapperTestId.trim());
+export function parseBookingId(cardClass: string): string {
+    // The card root's class list carries the reservation id as a suffix:
+    // `booking-card-desktop booking-card-desktop-58800347 acss-…` in the current
+    // UI, and `booking-card-wrapper-58800347` (a `data-testid`) in the old one.
+    // Accept either, so fixtures and older captures still parse.
+    const match = /(?:^|\s)booking-card-(?:wrapper|desktop)-(\d+)(?:\s|$)/.exec(cardClass.trim());
     if (!match) {
         throw new Error(
-            `Could not parse booking id from wrapper testid: ${JSON.stringify(wrapperTestId)}`,
+            `Could not parse booking id from card class: ${JSON.stringify(cardClass)}`,
         );
     }
     return match[1];

@@ -6,8 +6,15 @@ import { parseDatetime, parseCourt, parsePlayers, parseBookingId } from "./parse
 import { bookingListPopulateMs } from "./constants";
 import { Booking, BookingFilters, BookingSession } from "./types";
 
-/** The card wrapper's `data-testid`, which is suffixed with the booking id. */
-const BOOKING_CARD_SELECTOR = '[data-testid^="booking-card-wrapper-"]';
+/**
+ * The booking card's root. The current CourtReserve UI marks each reservation
+ * card with the class `booking-card-desktop` plus a per-card
+ * `booking-card-desktop-<id>` suffix carrying the reservation id. The bare token
+ * matches only the card roots: child elements use distinct tokens
+ * (`booking-card-desktop-content`, `-header`, …) that are not this token, so a
+ * class selector does not over-match.
+ */
+const BOOKING_CARD_SELECTOR = ".booking-card-desktop";
 
 /**
  * Pulls the leading integer out of CourtReserve's "N Booking Found" label.
@@ -19,7 +26,7 @@ export function parseBookingCount(text: string): number {
 }
 
 export async function getBookingsFound(page: Page): Promise<number> {
-    const text = await page.getByText("Booking Found").innerText();
+    const text = await page.getByText(/Bookings? Found/).innerText();
     return parseBookingCount(text);
 }
 
@@ -43,7 +50,7 @@ export function buildBooking(
 
 /**
  * Decides whether a booking card can be edited by the current user based on
- * the text of its `details-btn`. CourtReserve renders "Edit Reservation" for
+ * the text of its action button. CourtReserve renders "Edit Reservation" for
  * bookings you own and "Details" for bookings someone else added you to.
  */
 export function isEditableBooking(buttonText: string): boolean {
@@ -64,22 +71,26 @@ export function courtCount(booking: Booking): number {
 export async function convertBookingCardToBookingSession(
     bookingCard: Locator,
 ): Promise<BookingSession | null> {
-    const detailsButtonText = (await bookingCard.getByTestId("details-btn").textContent()) ?? "";
+    // The card renders a single action button ("Edit Reservation" for bookings
+    // you own, "Details" for ones someone else added you to). Its text decides
+    // editability, exactly as the old `details-btn` did.
+    const detailsButtonText = (await bookingCard.locator("button").first().textContent()) ?? "";
     if (!isEditableBooking(detailsButtonText)) {
         return null;
     }
 
-    const wrapperTestId = (await bookingCard.getAttribute("data-testid")) ?? "";
-    const datetimeText = (await bookingCard.getByTestId("row-date-and-times").textContent()) ?? "";
-    const locationAndCourt = (await bookingCard.getByTestId("row-courts").textContent()) ?? "";
-    const playersText = (await bookingCard.getByTestId("row-members").textContent()) ?? "";
+    const cardClass = (await bookingCard.getAttribute("class")) ?? "";
+    // Each data row is an icon immediately followed by its `.row-text` value.
+    const datetimeText = (await bookingCard.locator("i.fa-calendar-clock + .row-text").textContent()) ?? "";
+    const locationAndCourt = (await bookingCard.locator("i.fa-table-cells-large + .row-text").textContent()) ?? "";
+    const playersText = (await bookingCard.locator("i.fa-user-group + .row-text").textContent()) ?? "";
 
     return {
         ...buildBooking(
             datetimeText,
             locationAndCourt,
             playersText,
-            parseBookingId(wrapperTestId),
+            parseBookingId(cardClass),
         ),
         page: bookingCard.page(),
     };
@@ -106,7 +117,7 @@ export async function collectBookingSessions(page: Page): Promise<BookingSession
         // Older pages without the SPA hook: carry on with the normal flow.
     }
 
-    const bookingCard = page.locator('[data-testid^="booking-card-wrapper-"]:visible');
+    const bookingCard = page.locator(".booking-card-desktop:visible");
     // The readiness selector waits for the list container, which can be on
     // screen a beat before the cards render into it, so counting immediately
     // reads 0 — indistinguishable from an account with no bookings, and the
@@ -141,7 +152,7 @@ export async function collectBookingSessions(page: Page): Promise<BookingSession
 
     const count = await bookingCard.count();
     const sawNoBookings = await emptyState.isVisible().catch(() => false);
-    const containerPresent = (await page.locator('[data-testid="booking-list-active"]').count()) > 0;
+    const containerPresent = (await page.locator('h1:has-text("My Bookings")').count()) > 0;
     const waitMs = Date.now() - waitStartedAt;
     const bookingSessions: BookingSession[] = [];
 
@@ -254,7 +265,7 @@ export function filterBookings<T extends Booking>(bookings: T[], filters?: Booki
 }
 
 export async function editBooking(page: Page): Promise<void> {
-    const editReservationButton = page.getByTestId("details-btn");
+    const editReservationButton = page.locator(".booking-card-desktop button").first();
     loggerFor(page).info("click Edit Reservation", { event: "click", target: "Edit Reservation" });
     await humanClick(editReservationButton);
 }

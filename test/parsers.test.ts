@@ -204,6 +204,16 @@ describe("parseBookingId", () => {
         expect(parseBookingId("booking-card-wrapper-58800347")).toBe("58800347");
     });
 
+    it("parses the numeric suffix off the current card class", () => {
+        expect(parseBookingId("booking-card-desktop booking-card-desktop-63603216 acss-1mn0lef")).toBe(
+            "63603216",
+        );
+    });
+
+    it("parses a bare desktop class token", () => {
+        expect(parseBookingId("booking-card-desktop-63603216")).toBe("63603216");
+    });
+
     it("tolerates surrounding whitespace", () => {
         expect(parseBookingId("  booking-card-wrapper-59019419  ")).toBe("59019419");
     });
