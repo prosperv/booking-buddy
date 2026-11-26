@@ -31,12 +31,20 @@ export function emptyReportNames(): RunReportNames {
 }
 
 /**
- * Whether a report describes a run that needs attention. Waitlisted and
- * overflow names gate this too — those people are playing without a seat —
- * even though they do not move the `run-end` log level.
+ * Whether a report describes a run that needs attention (red label). Only
+ * errors and overflow gate this — waitlisted players are left waiting for a
+ * court, but they are informational (green), not an attention-worthy failure.
+ * Routine conditions (noBooking, noUpcoming, emptyRoster) are deliberately
+ * excluded here too, even though they still move `tallyNeedsAttention` and the
+ * `run-end` log level.
  */
 export function reportNeedsAttention(tally: RunTally, names: RunReportNames): boolean {
-    return tallyNeedsAttention(tally) || names.waitlisted.length > 0 || names.overflow.length > 0;
+    return (
+        tally.failed > 0 ||
+        tally.saveUnconfirmed > 0 ||
+        tally.courtsFailed > 0 ||
+        names.overflow.length > 0
+    );
 }
 
 /**
@@ -44,7 +52,11 @@ export function reportNeedsAttention(tally: RunTally, names: RunReportNames): bo
  * attention, or that left anyone waiting, is worth telling people about.
  */
 export function shouldNotify(tally: RunTally, names: RunReportNames): boolean {
-    return reportNeedsAttention(tally, names) || tally.courtsEdited > 0;
+    return (
+        reportNeedsAttention(tally, names) ||
+        tally.courtsEdited > 0 ||
+        names.waitlisted.length > 0
+    );
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

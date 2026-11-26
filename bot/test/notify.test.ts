@@ -83,6 +83,30 @@ describe("reportNeedsAttention", () => {
     it("does not flip on added or removed names alone", () => {
         expect(reportNeedsAttention(cleanTally(), names({ added: ["Viktor Axelsen"], removed: ["Kento Momota"] }))).toBe(false);
     });
+
+    it("does not flip on waitlisted names alone (informational, green)", () => {
+        expect(reportNeedsAttention(cleanTally(), names({ waitlisted: ["Viktor Axelsen"] }))).toBe(false);
+    });
+
+    it("does not flip on routine tally conditions alone", () => {
+        for (const key of ["noBooking", "noUpcoming", "emptyRoster"] as const) {
+            const t = cleanTally();
+            (t as Record<string, number>)[key] = 1;
+            expect(reportNeedsAttention(t, emptyReportNames())).toBe(false);
+        }
+    });
+
+    it("flips on overflow", () => {
+        expect(reportNeedsAttention(cleanTally(), names({ overflow: ["Lin Dan (court 8, 6/6)"] }))).toBe(true);
+    });
+
+    it("flips on error tally conditions", () => {
+        for (const key of ["failed", "saveUnconfirmed", "courtsFailed"] as const) {
+            const t = cleanTally();
+            (t as Record<string, number>)[key] = 1;
+            expect(reportNeedsAttention(t, emptyReportNames())).toBe(true);
+        }
+    });
 });
 
 describe("formatSessionLabel", () => {
