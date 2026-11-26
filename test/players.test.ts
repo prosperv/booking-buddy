@@ -18,6 +18,11 @@ describe("normalizePlayerName", () => {
         expect(normalizePlayerName("Lee Zii Jia ?")).toBe("lee zii jia");
     });
 
+    it("strips trailing emoji indicators the site appends", () => {
+        expect(normalizePlayerName("Bryan Cheong 🏓🥒⚽")).toBe("bryan cheong");
+        expect(normalizePlayerName("Peter Nguyen 🐧")).toBe("peter nguyen");
+    });
+
     it("does not strip interior question marks", () => {
         expect(normalizePlayerName("A?B")).toBe("a?b");
     });

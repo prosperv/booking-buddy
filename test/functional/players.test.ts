@@ -57,7 +57,7 @@ describe("functional: add-player steps", () => {
             await openReservationDetail(page, "58800347");
 
             expect(requestedUrl).toBe(reservationDetailUrl("58800347"));
-            expect(await page.getByTestId("btn-update-reservation").isVisible()).toBe(true);
+            expect(await page.getByRole("button", { name: "Edit Reservation" }).isVisible()).toBe(true);
         }, BROWSER_TEST_TIMEOUT);
     });
 
@@ -77,9 +77,9 @@ describe("functional: add-player steps", () => {
 
             const players = await readModalPlayers(page.getByTestId("reservation-edit-modal"));
 
-            expect(players).toHaveLength(4);
-            expect(players[0]).toBe("Prosper Van");
-            expect(players).toContain("Brandon Luu");
+            expect(players).toHaveLength(11);
+            expect(players[0]).toBe("Lin Dan");
+            expect(players).toContain("Anthony Ginting");
         });
 
         it("sees the added player after confirmation", async () => {
@@ -87,8 +87,8 @@ describe("functional: add-player steps", () => {
 
             const players = await readModalPlayers(page.getByTestId("reservation-edit-modal"));
 
-            expect(players).toHaveLength(5);
-            expect(players).toContain("Lee Zii Jiaa");
+            expect(players).toHaveLength(12);
+            expect(players).toContain("Lee Zii Jia");
         });
     });
 
@@ -98,8 +98,8 @@ describe("functional: add-player steps", () => {
 
             const players = await readDetailPlayers(page);
 
-            expect(players).toHaveLength(4);
-            expect(players[0]).toBe("Prosper Van");
+            expect(players).toHaveLength(11);
+            expect(players[0]).toBe("Lin Dan");
         });
     });
 
@@ -202,9 +202,9 @@ describe("functional: remove-player steps", () => {
 
             const players = await readModalPlayers(page.getByTestId("reservation-edit-modal"));
 
-            expect(players).toHaveLength(4);
-            expect(players[0]).toBe("Prosper Van");
-            expect(players).toContain("Brandon Luu");
+            expect(players).toHaveLength(11);
+            expect(players[0]).toBe("Lin Dan");
+            expect(players).toContain("Anthony Ginting");
         });
 
         it("sees the removed player is gone after removal", async () => {
@@ -212,8 +212,8 @@ describe("functional: remove-player steps", () => {
 
             const players = await readModalPlayers(page.getByTestId("reservation-edit-modal"));
 
-            expect(players).toHaveLength(3);
-            expect(players).not.toContain("Brandon Luu");
+            expect(players).toHaveLength(10);
+            expect(players).not.toContain("Anthony Ginting");
         });
     });
 
@@ -222,9 +222,9 @@ describe("functional: remove-player steps", () => {
             await loadFixture(page, "removing-player/modal-player-list.html");
             const modal = page.getByTestId("reservation-edit-modal");
 
-            await expect(removeMemberFromModal(modal, "Brandon Luu")).resolves.toEqual({
+            await expect(removeMemberFromModal(modal, "Anthony Ginting")).resolves.toEqual({
                 status: "removed",
-                name: "Brandon Luu",
+                name: "Anthony Ginting",
             });
         }, BROWSER_TEST_TIMEOUT);
 
@@ -242,9 +242,9 @@ describe("functional: remove-player steps", () => {
             await loadFixture(page, "removing-player/modal-player-list.html");
             const modal = page.getByTestId("reservation-edit-modal");
 
-            await expect(removeMemberFromModal(modal, "Prosper Van")).resolves.toEqual({
+            await expect(removeMemberFromModal(modal, "Lin Dan")).resolves.toEqual({
                 status: "not-removable",
-                name: "Prosper Van",
+                name: "Lin Dan",
             });
         }, BROWSER_TEST_TIMEOUT);
     });

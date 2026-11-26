@@ -32,11 +32,17 @@ const ADD_CONFIRM_TIMEOUT_MS = 5000;
 
 /**
  * Collapses whitespace, drops the trailing "?" characters the site appends to
- * some names (e.g. "Kento Momota ??"), and casefolds. Used to compare the
- * current roster against the requested player and to match dropdown options.
+ * some names (e.g. "Kento Momota ??") and any trailing emoji indicator (e.g.
+ * "Bryan Cheong 🏓🥒⚽"), and casefolds. Used to compare the current roster
+ * against the requested player and to match dropdown options.
  */
 export function normalizePlayerName(name: string): string {
-    return name.replace(/\?+$/, "").trim().replace(/\s+/g, " ").toLowerCase();
+    return name
+        .replace(/\?+$/, "")
+        .replace(/[\p{Extended_Pictographic}\uFE0F]+$/u, "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
 }
 
 /**
@@ -150,11 +156,11 @@ export async function openReservationDetail(page: Page, bookingId: string): Prom
         page,
         reservationDetailUrl(bookingId),
         "CourtReserve Reservation Detail",
-        '[data-testid="btn-update-reservation"]',
+        '[data-testid="reservation-details-title"]',
     );
     loggerFor(page).info("navigate to reservation detail", { event: "navigate", bookingId });
     try {
-        await page.getByTestId("btn-update-reservation").waitFor({ state: "visible" });
+        await page.getByRole("button", { name: "Edit Reservation" }).waitFor({ state: "visible" });
     } catch (err) {
         const snapshot = await captureFailure(page);
         loggerFor(page).error(`reservation detail did not load: ${err instanceof Error ? err.message : err}`, {
@@ -171,7 +177,7 @@ export async function openReservationDetail(page: Page, bookingId: string): Prom
  * Clicks "Edit Reservation" and waits for the AJAX modal to attach.
  */
 export async function openEditReservationModal(page: Page): Promise<Locator> {
-    const editReservationButton = page.getByTestId("btn-update-reservation");
+    const editReservationButton = page.getByRole("button", { name: "Edit Reservation" });
     loggerFor(page).info("click Edit Reservation", { event: "click", target: "Edit Reservation" });
     await humanClick(editReservationButton);
 
@@ -182,7 +188,7 @@ export async function openEditReservationModal(page: Page): Promise<Locator> {
     // Playwright's visibility check even when the dialog is plainly on screen.
     // That silently reported "the modal never opened" for a modal that had
     // opened. Wait for a descendant the user actually sees instead.
-    const dialogReady = modal.locator('[data-testid="reservation-players-table"]').first();
+    const dialogReady = modal.locator('[data-testid="reservation-players-count-label"]').first();
     try {
         await dialogReady.waitFor({ state: "visible" });
     } catch (err) {
@@ -201,7 +207,10 @@ export async function openEditReservationModal(page: Page): Promise<Locator> {
  * Player names from the edit modal's pending roster.
  */
 export async function readModalPlayers(modal: Locator): Promise<string[]> {
-    const rows = modal.locator('[data-testid^="reservation-player-row-"]');
+    // The pending roster is the single table in the modal. Each <tr> is a player
+    // and the name is its second cell ("#", Name, Cost, Due, [remove]); the rows
+    // no longer carry a per-row testid.
+    const rows = modal.locator("table tbody tr");
     const count = await rows.count();
     const players: string[] = [];
     for (let i = 0; i < count; i++) {
@@ -234,7 +243,7 @@ export async function removeMemberFromModal(modal: Locator, name: string): Promi
         return { status: "not-found", name };
     }
 
-    const row = modal.locator('[data-testid^="reservation-player-row-"]').nth(match.index);
+    const row = modal.locator("table tbody tr").nth(match.index);
     const removeButton = row.locator('button[data-testid^="reservation-player-remove-"]');
     if ((await removeButton.count()) === 0) {
         return { status: "not-removable", name: match.name };
@@ -253,10 +262,24 @@ export async function removeMemberFromModal(modal: Locator, name: string): Promi
  * Player names from the reservation detail page's persisted roster.
  */
 export async function readDetailPlayers(page: Page): Promise<string[]> {
-    const names = await page
-        .locator('[data-testid="player-full-name"]')
-        .allTextContents();
-    const players = names.map((n) => n.replace(/\s+/g, " ").trim());
+    // The detail page lists the persisted roster under a "Players (N)" heading;
+    // the redesign dropped the per-name testid, so anchor on that heading and
+    // read the leaf name <span>s in the list that follows it. `.last()` selects
+    // the innermost of the two nested divs whose text is exactly "Players (N)";
+    // the player list is its parent's next sibling. The organizer's cost/status
+    // cell is the only other span there — it has a nested <div> and carries
+    // "$…"/"Paid" text — so skip leaf spans that look like that.
+    const heading = page.locator("div", { hasText: /^Players \(\d+\)$/ }).last();
+    const list = heading.locator("xpath=../following-sibling::div[1]");
+    const spans = list.locator("span");
+    const players: string[] = [];
+    for (let i = 0; i < (await spans.count()); i += 1) {
+        const span = spans.nth(i);
+        if ((await span.locator(":scope > *").count()) > 0) continue;
+        const text = (await span.innerText()).replace(/\s+/g, " ").trim();
+        if (!text || text.startsWith("$") || /^(paid|unpaid|pending)$/i.test(text)) continue;
+        players.push(text);
+    }
     loggerFor(page).debug("roster read", {
         event: "roster-read",
         source: "detail",
