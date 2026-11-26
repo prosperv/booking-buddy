@@ -25,7 +25,7 @@ removed by the bot.
 ## Commands
 
 ```
-npx tsx bot/index.ts ensure-roster [--job <name>] [--dry-run] [--headed] [--config <path>]
+npx tsx bot/index.ts ensure-roster [--job <name>] [--dry-run] [--config <path>]
 npx tsx bot/index.ts roster-test   [--job <name>] [--config <path>]
 npx tsx bot/index.ts check-auth    [--config <path>]
 npx tsx bot/index.ts doctor        [--job <name>] [--live] [--config <path>]
@@ -43,8 +43,6 @@ Options:
 - `--job <name>` — run only the named job.
 - `--dry-run` — plan only: print the session/court assignment without opening
   the edit modal (recommended first live step).
-- `--headed` — run a visible browser instead of headless (for watching a local
-  run; the default is headless).
 - `--live` — `doctor` only: also read each sheet roster over the network, the
   one check that proves the service-account key authenticates and the sheet is
   shared with it.
@@ -380,12 +378,12 @@ Two consequences worth knowing:
    removes and adds each court's players in a single edit-modal save and logs
    removed/added/skipped/failed.
 
-An interactive run uses the default headless browser, so `auth.json` and
-`my-profile/` must exist in the working directory. The scheduled run on the Pi
-is the exception: it passes `--headed` on a `xvfb-run` virtual display, because
-Cloudflare 403s the `HeadlessChrome` user-agent — see
-[`systemd/README.md`](systemd/README.md#why-the-run-is-headed). If
-`COURTRESERVE_USERNAME` and
+A run always opens a headed (visible) browser, so `auth.json` and
+`my-profile/` must exist in the working directory. On the Pi the scheduled run
+drives that browser on an `xvfb-run` virtual display, because there is no
+physical display — and because Cloudflare 403s the `HeadlessChrome`
+user-agent — see [`systemd/README.md`](systemd/README.md#why-the-run-is-headed).
+If `COURTRESERVE_USERNAME` and
 `COURTRESERVE_PASSWORD` are set in the environment (on the Pi, via
 `EnvironmentFile=` — see [`systemd/README.md`](systemd/README.md)), a run
 re-logs-in unattended when the saved session has gone stale, so a missing
@@ -485,11 +483,11 @@ sudo systemctl start booking-buddy.service
 journalctl -u booking-buddy.service -f --no-pager
 ```
 
-Or run the bot directly for ad-hoc flags (`--dry-run`, `--headed`, `--job <name>`):
+Or run the bot directly for ad-hoc flags (`--dry-run`, `--job <name>`):
 
 ```sh
 cd /home/pvan/booking-buddy
-xvfb-run -a npx tsx bot/index.ts ensure-roster --headed --dry-run
+xvfb-run -a npx tsx bot/index.ts ensure-roster --dry-run
 ```
 
 The direct run still needs `xvfb-run` — CourtReserve is behind Cloudflare, which

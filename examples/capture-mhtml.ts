@@ -111,7 +111,6 @@ async function main(): Promise<void> {
     await fs.mkdir(outDir, { recursive: true });
 
     const client = new CourtReserveClient({
-        headless: false,
         manualLogin: args.forceLogin,
     });
     await client.init();

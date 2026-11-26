@@ -7,9 +7,8 @@ it. The bot that builds on it is documented separately in
 ## Client
 - One `CourtReserveClient` drives everything; `init()` prepares the browser and
   `close()` tears it down.
-  - Configured with `headless`, `authPath`, `profileDir`, `manualLogin`,
-    `credentials`, `debugPause`, `logPath`, `logLevel` (most also read an env
-    var).
+  - Configured with `authPath`, `profileDir`, `manualLogin`, `credentials`,
+    `debugPause`, `logPath`, `logLevel` (most also read an env var).
   - Every method is guarded against use before `init()`.
 - `getCurrentBookings(filters?)` reads the bookings list.
   - Filters by weekday, date, or start time; a bare `yyyy-mm-dd` date is read as

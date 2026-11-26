@@ -86,12 +86,6 @@ function tallySummary(tally: RunTally): string {
 export type RunOptions = {
     dryRun: boolean;
     job?: string;
-    /**
-     * Whether to run a headed (visible) browser. Defaults to `true`
-     * (headless), which is what the systemd timer needs; interactive/local
-     * runs can pass `false` to watch the run.
-     */
-    headless?: boolean;
 };
 
 function sessionDate(session: SessionGroup): Date {
@@ -337,7 +331,7 @@ export async function runEnsureRoster(
         return false;
     }
 
-    const client = new CourtReserveClient({ headless: options.headless ?? true });
+    const client = new CourtReserveClient();
     try {
         // `init()` belongs inside the `try` that owns the `finally`, not beside
         // it: it launches the browser before it can fail, so a failure here has

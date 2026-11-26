@@ -17,7 +17,6 @@ Commands:
 Options:
   --job <name>    Restrict to a single job by name.
   --dry-run       Plan only; print the diff without editing (ensure-roster).
-  --headed        Run a visible browser (default is headless).
   --live          Also reach the network to probe sheet rosters (doctor).
   --config <path> Path to bot.config.json (default: ./bot.config.json).
   --log-path <dir> Directory for the bot log file (default: LOG_PATH or ./log).
@@ -28,13 +27,12 @@ type Args = {
     config: string;
     job?: string;
     dryRun: boolean;
-    headless: boolean;
     live: boolean;
     logPath?: string;
 };
 
 function parseArgs(argv: string[]): Args {
-    const args: Args = { command: "", config: "bot.config.json", dryRun: false, headless: true, live: false };
+    const args: Args = { command: "", config: "bot.config.json", dryRun: false, live: false };
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         switch (arg) {
@@ -43,9 +41,6 @@ function parseArgs(argv: string[]): Args {
                 break;
             case "--dry-run":
                 args.dryRun = true;
-                break;
-            case "--headed":
-                args.headless = false;
                 break;
             case "--live":
                 args.live = true;
@@ -171,7 +166,6 @@ async function main(args: Args, logger: Logger): Promise<void> {
             const ok = await runEnsureRoster(args.config, {
                 dryRun: args.dryRun,
                 job: args.job,
-                headless: args.headless,
             }, logger);
             if (!ok) process.exitCode = 1;
             return;

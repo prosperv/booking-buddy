@@ -6,33 +6,25 @@ catches bookings as they appear.
 
 ## Why the run is headed
 
-The unit runs the browser headed, on a virtual display, and this is not a
-preference — it is the only configuration that works.
-
-CourtReserve sits behind Cloudflare, which **hard-403s any request whose
-user-agent contains `HeadlessChrome`**. That is precisely the agent Playwright's
-headless shell sends. A headless run therefore never sees a booking list, and
-it never sees a 403 either: the WAF block page carries neither readiness
-selector, so `navigateTo` burns two 60-second attempts against markup that was
-never going to appear and the run fails with a `locator.waitFor` timeout that
-points at nothing useful. The `init-failed` snapshot in `log/failures/` is the
-tell — an HTML page titled `Attention Required! | Cloudflare` whose body reads
-"Sorry, you have been blocked".
-
-A headed Chromium sends the ordinary Chrome agent and passes. On a host with no
-display, `xvfb-run` supplies a virtual one:
+The client always runs the browser headed — there is no headless option. On a
+host with no display, `xvfb-run` supplies a virtual one:
 
 ```
-ExecStart=/usr/bin/xvfb-run -a --server-args="-screen 0 1280x1024x24" .../tsx .../bot/index.ts ensure-roster --headed
+ExecStart=/usr/bin/xvfb-run -a --server-args="-screen 0 1280x1024x24" .../tsx .../bot/index.ts ensure-roster
 ```
 
 Three details are load-bearing:
 
-- **`--headed` is not interchangeable with `Environment=HEADLESS=false`.**
-  `bot/index.ts` defaults `headless` to `true` and only that flag clears it, then
-  passes `options.headless ?? true` straight to the client — overriding the
-  `HEADLESS` read in `src/constants.ts`. The CLI never sees that variable, so
-  setting it in the unit changes nothing and the run is silently headless again.
+- **The browser must be headed.** CourtReserve sits behind Cloudflare, which
+  **hard-403s any request whose user-agent contains `HeadlessChrome`** — precisely
+  the agent Playwright's headless shell sends. A headless run never sees a
+  booking list, and it never sees a 403 either: the WAF block page carries
+  neither readiness selector, so `navigateTo` burns two 60-second attempts
+  against markup that was never going to appear and the run fails with a
+  `locator.waitFor` timeout that points at nothing useful. The `init-failed`
+  snapshot in `log/failures/` is the tell — an HTML page titled
+  `Attention Required! | Cloudflare` whose body reads "Sorry, you have been
+  blocked". A headed Chromium sends the ordinary Chrome agent and passes.
 - **`-a` picks a free display**, so a stale one from a killed run cannot make the
   next one fail.
 - **The explicit screen size** is what `viewport: null` resolves against. Under a
@@ -89,7 +81,7 @@ from the example, at mode 600 owned by the run user.
 display. On a machine with one:
 
 ```bash
-npm start            # forces headless: false and waits for Enter after you log in
+npm start            # opens a window and waits for Enter after you log in
 npm start -- --force # re-login instead of restoring an existing session
 ```
 
@@ -252,7 +244,7 @@ Then run the bot against that display instead of under `xvfb-run`:
 
 ```bash
 cd /home/pvan/booking-buddy
-DISPLAY=:99 npx tsx bot/index.ts ensure-roster --headed --dry-run
+DISPLAY=:99 npx tsx bot/index.ts ensure-roster --dry-run
 ```
 
 and connect a VNC viewer to `<pi-ip>:5900` (the Pi is at `192.168.1.10` on

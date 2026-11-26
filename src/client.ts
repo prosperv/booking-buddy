@@ -17,7 +17,7 @@ import { launchPersistentContext, closeBrowserContext } from "./browser";
 import { manualLogin, restoreAuth, saveAuthIfLoggedIn } from "./auth";
 import { credentialsFromEnv, shouldPromptManualLogin } from "./credentials";
 import { navigateTo } from "./navigation";
-import { authPath, courtReserveMyReservationsUrl, headless, profileDir } from "./constants";
+import { authPath, courtReserveMyReservationsUrl, profileDir } from "./constants";
 import { fileExists, pauseForAction } from "./utils";
 import { collectBookingSessions, filterBookings } from "./booking";
 import { getLoggedInUserName, isLoggedIn, loginWithCredentials, LOGIN_LINK_SELECTOR } from "./login";
@@ -199,7 +199,6 @@ async function runAddLoop(
 }
 
 type ResolvedClientOptions = {
-    headless: boolean;
     authPath: string;
     profileDir: string;
     manualLogin: boolean;
@@ -231,7 +230,6 @@ export class CourtReserveClient {
 
     constructor(options?: ClientOptions) {
         this.options = {
-            headless: options?.headless ?? headless,
             authPath: options?.authPath ?? authPath,
             profileDir: options?.profileDir ?? profileDir,
             manualLogin: options?.manualLogin ?? false,
@@ -257,12 +255,11 @@ export class CourtReserveClient {
         this.initialized = true;
         this.logger.info("client init", {
             event: "init",
-            headless: this.options.headless,
             authPath: this.options.authPath,
             profileDir: this.options.profileDir,
         });
         try {
-            this.context = await launchPersistentContext(this.options.headless, this.options.profileDir);
+            this.context = await launchPersistentContext(this.options.profileDir);
             attachLoggerToContext(this.context, this.logger, this.captureDir);
             this.registerShutdownHandlers();
 

@@ -73,7 +73,6 @@
                 "ensure-roster",
                 "--config",
                 "./bot.config.json",
-                "--headed",
                 "--dry-run"
             ],
             "envFile": "${workspaceFolder}/.env",

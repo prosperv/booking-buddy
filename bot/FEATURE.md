@@ -10,9 +10,11 @@ What the `bot/` CLI does on top of the library (see
   - `roster-test` — print the parsed rosters with no browser, marking the
     session the next run would edit and any name a map rewrites.
   - `check-auth` — verify the saved CourtReserve session still works.
-- Options: `--job <name>`, `--dry-run`, `--headed`, `--config <path>`,
+- Options: `--job <name>`, `--dry-run`, `--config <path>`,
   `--log-path <dir>`.
-  - Headless by default, visible with `--headed`.
+  - The browser always runs headed (visible); see
+    [`systemd/README.md`](systemd/README.md#why-the-run-is-headed) for why
+    headless is not an option.
   - Dry run plans and prints the diff without ever opening the edit modal.
 - Exit codes signal config or data problems only; player-level outcomes never
   fail a run.

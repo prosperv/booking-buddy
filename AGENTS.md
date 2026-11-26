@@ -27,8 +27,8 @@ nothing else catches a mistake.
 - Every `vitest` run prints a `configLoader: 'native'` warning about ESM syntax
   in a CJS-loaded `vitest.config.ts`. Harmless — ignore it.
 - `npm start` / `npx tsx examples/{list-bookings,add-player,remove-player,swap-player}.ts`
-  — launch a real Chromium against the live site; needs a saved session, and every
-  example forces `headless: false`. `--force` / `-f` forces a fresh login. Never in CI.
+  — launch a real (headed) Chromium against the live site; needs a saved session.
+  `--force` / `-f` forces a fresh login. Never in CI.
 - `npx tsx examples/capture-mhtml.ts` — interactive MHTML capture tool: browse
   the live site in the headed window, press `y` to save the current page as
   `<n>-<name-of-page>.mhtml` under `test/data/`, `x` (or Ctrl+C) to save auth and
@@ -66,7 +66,7 @@ behavior. What's load-bearing here:
 - `bot/index.ts` dispatches four commands: `ensure-roster`, `roster-test`
   (print parsed rosters, no browser), `check-auth`, `doctor`. Flags:
   `--dry-run` (plans only, never opens the edit modal), `--job <name>`,
-  `--headed` (default is headless), `--live` (doctor only), `--config <path>`,
+  `--live` (doctor only), `--config <path>`,
   `--log-path <dir>`. Uncaught exceptions and rejections are logged and exit 1
   via handlers registered before `main`.
 - `doctor` (`bot/doctor.ts`) answers "can this setup run" without a browser,
@@ -173,7 +173,7 @@ behavior. What's load-bearing here:
   `sheets` only. Everything else is browser- or network-dependent and validated
   by a live run — including `doctor --live`'s actual sheet read.
 - Runs via `tsx` (never compiled into `dist/`); systemd units live in
-  `bot/systemd/`. The bot uses the default headless client, so `auth.json` must
+  `bot/systemd/`. The bot always runs a headed client, so `auth.json` must
   exist on the machine it runs on; `my-profile/` is created by the first run if
   it wasn't copied over — and shouldn't be, since a profile carries its
   creating host's `Singleton*` symlinks and a `Last Version` pinned to that
@@ -299,9 +299,11 @@ behavior. What's load-bearing here:
   second, then timed out waiting for the save POST with the courts unchanged.
   `clearMemberSearch` does select-all → Delete → `Tab` (`Tab`, not `Escape`, which
   would dismiss the modal) and runs on every failed add and before every save.
-- `headless` defaults to **true** (`process.env.HEADLESS !== "false"` in
-  `src/constants.ts`); the `examples/*` force it false so a window shows for
-  login.
+- **The browser always runs headed — there is no headless option.** `src/browser.ts`
+  hardcodes `headless: false` in `launchPersistentContext`; `ClientOptions` has no
+  `headless` field, there is no `HEADLESS` env var, and the bot has no `--headed`
+  flag (an unknown `-` flag is silently ignored, so a stale unit that still passes
+  `--headed` is harmless).
 - **CourtReserve is behind Cloudflare, which hard-403s any user-agent containing
   `HeadlessChrome`** — exactly what Playwright's headless shell sends. A headless
   run is therefore blocked, and it does not fail with a 403: the WAF block page
@@ -311,12 +313,9 @@ behavior. What's load-bearing here:
   `Attention Required! | Cloudflare` saying "Sorry, you have been blocked"), not
   the log line. Reproduce without a browser: `curl -o /dev/null -w '%{http_code}'`
   the bookings-list URL with and without `HeadlessChrome` in the agent — same IP,
-  `302` then `403`. So the systemd unit runs **headed under `xvfb-run`** (see
-  `bot/systemd/README.md`), and `--headed` is load-bearing rather than cosmetic:
-  `bot/index.ts` defaults `headless` to `true` and only that flag clears it, then
-  passes `options.headless ?? true` to the client, overriding `src/constants.ts`
-  entirely — **`Environment=HEADLESS=false` in the unit does nothing**, and the
-  CLI never reads it.
+  `302` then `403`. So the systemd unit runs the always-headed browser under
+  `xvfb-run` (see `bot/systemd/README.md`), since a headed Chromium sends the
+  ordinary Chrome agent and passes.
 - The browser is a **persistent** Chromium context (`launchPersistentContext`
   with `viewport: null`), so `my-profile/` is live login state layered under the
   `auth.json` storage state — refreshing one does not replace the other.
@@ -505,7 +504,7 @@ behavior. What's load-bearing here:
 - vitest config (`vitest.config.ts`) pins `TZ=America/Los_Angeles` — several
   date tests are offset-sensitive and would pass for the wrong reason on a UTC
   runner. Its `setupFiles: ./test/setup.ts` also `delete`s inherited env vars
-  (`HEADLESS`, `AUTH_PATH`, `PROFILE_DIR`, `MIN/MAX_ACTION_DELAY_MS`,
+  (`AUTH_PATH`, `PROFILE_DIR`, `MIN/MAX_ACTION_DELAY_MS`,
   `NAV_TIMEOUT_MS`, `NAV_RETRIES`, `PORT`, `COURTRESERVE_ORG_ID`,
   `COURTRESERVE_USERNAME`, `COURTRESERVE_PASSWORD`, `LOG_PATH`,
   `LOG_LEVEL`) so default-option tests are deterministic — note they are deleted

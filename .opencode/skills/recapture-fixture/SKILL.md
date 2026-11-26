@@ -28,9 +28,9 @@ image inlined as a `cid:` reference.
   manual login). It opens the persistent headed Chromium, restores `auth.json`,
   and waits in the terminal: `y` saves the current page as
   `<n>-<name-of-page>.mhtml` into `test/data/` (or `--out <dir>`), `x` or
-  Ctrl+C saves auth/profile and exits. The `examples/*` also force
-  `headless: false`, and the bot takes `--headed`; those still get you a logged-in
-  window you can save from with the browser's own "Save page as… → MHTML".
+  Ctrl+C saves auth/profile and exits. The `examples/*` always run headed, so
+  they still get you a logged-in window you can save from with the browser's own
+  "Save page as… → MHTML".
 - `page.content()` is **not** a substitute: the script needs the multipart wrapper
   and its quoted-printable part; `page.content()` is already-decoded DOM HTML.
 

@@ -10,7 +10,7 @@ export default defineConfig({
         env: {
             TZ: "America/Los_Angeles",
         },
-        // Strips inherited HEADLESS/AUTH_PATH/etc so default-option tests are
+        // Strips inherited AUTH_PATH/etc so default-option tests are
         // deterministic regardless of the developer's shell.
         setupFiles: ["./test/setup.ts"],
         coverage: {

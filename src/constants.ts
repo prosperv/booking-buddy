@@ -14,7 +14,6 @@ export const profileDir = process.env.PROFILE_DIR ?? "./my-profile";
 // configured, and `??` would turn a blank value into a real username/password.
 export const courtreserveUsername = process.env.COURTRESERVE_USERNAME;
 export const courtreservePassword = process.env.COURTRESERVE_PASSWORD;
-export const headless = process.env.HEADLESS !== "false";
 // Opens a Chrome DevTools Protocol port on the launched browser, so a run can be
 // inspected from another machine (`http://localhost:9222`) or driven over a real
 // display (`DISPLAY=:99` + x11vnc) on a headless host. Chromium binds the port

@@ -26,7 +26,7 @@ After building, the library is at `dist/index.js`.
 ```typescript
 import { CourtReserveClient } from "court-sign-up";
 
-const client = new CourtReserveClient({ headless: false });
+const client = new CourtReserveClient();
 await client.init();
 const bookings = await client.getCurrentBookings({ weekday: "Sat" });
 console.log(bookings);
@@ -100,7 +100,6 @@ Each `SwapPlayerResult` reports:
 
 | Option        | Type      | Default           | Description                                              |
 |---------------|-----------|-------------------|----------------------------------------------------------|
-| `headless`    | `boolean` | `true`            | Run browser in headless mode (no visible window). Set `HEADLESS=false` or pass `headless: false` to see the window. |
 | `manualLogin` | `boolean` | `false`           | Force manual login on init, even if saved auth exists.   |
 | `authPath`    | `string`  | `./auth.json`     | Path to save/load the Playwright storage state file.     |
 | `profileDir`  | `string`  | `./my-profile`    | Directory for the persistent Chromium browser profile.   |
@@ -111,7 +110,6 @@ These options also have corresponding environment variables:
 
 | Option        | Env var         |
 |---------------|-----------------|
-| `headless`    | `HEADLESS`      |
 | `authPath`    | `AUTH_PATH`     |
 | `profileDir`  | `PROFILE_DIR`   |
 | `credentials` | `COURTRESERVE_USERNAME` + `COURTRESERVE_PASSWORD` |
@@ -150,7 +148,6 @@ To discard the saved session and log in again, set `manualLogin: true`:
 
 ```typescript
 const client = new CourtReserveClient({
-    headless: false,
     manualLogin: true,
 });
 ```

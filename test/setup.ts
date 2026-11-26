@@ -7,7 +7,6 @@
  * `??` treats an empty string as a real value.
  */
 for (const key of [
-    "HEADLESS",
     "PLAYWRIGHT_DEBUG_PORT",
     "AUTH_PATH",
     "PROFILE_DIR",

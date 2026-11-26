@@ -15,7 +15,6 @@ async function main() {
     }
 
     const client = new CourtReserveClient({
-        headless: false,
         manualLogin: forceLogin,
     });
     await client.init();

@@ -5,11 +5,10 @@ import { attachPendingTracking } from "./pending-requests";
 import { pauseForAction } from "./utils";
 
 export async function launchPersistentContext(
-    headless: boolean,
     profileDirOverride?: string,
 ): Promise<BrowserContext> {
     const context = await chromium.launchPersistentContext(profileDirOverride ?? profileDir, {
-        headless,
+        headless: false,
         viewport: null,
         // Truthiness, not `??` — see the note on `playwrightDebugPort`.
         args: playwrightDebugPort ? [`--remote-debugging-port=${playwrightDebugPort}`] : [],

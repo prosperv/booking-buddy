@@ -35,8 +35,6 @@ describe("CourtReserveClient constructor", () => {
         const options = optionsOf(new CourtReserveClient());
 
         expect(options).toEqual({
-            // Note: headless defaults to TRUE (env HEADLESS !== "false").
-            headless: true,
             authPath: "./auth.json",
             profileDir: "./my-profile",
             manualLogin: false,
@@ -49,16 +47,6 @@ describe("CourtReserveClient constructor", () => {
 
     it("applies the same defaults for an empty options object", () => {
         expect(optionsOf(new CourtReserveClient({}))).toEqual(optionsOf(new CourtReserveClient()));
-    });
-
-    it("respects an explicit headless:false", () => {
-        // Guards against a regression from `??` to `||`, which would coerce
-        // this back to the true default.
-        expect(optionsOf(new CourtReserveClient({ headless: false })).headless).toBe(false);
-    });
-
-    it("respects an explicit headless:true", () => {
-        expect(optionsOf(new CourtReserveClient({ headless: true })).headless).toBe(true);
     });
 
     it("respects explicit manualLogin and debugPause flags", () => {
@@ -81,7 +69,6 @@ describe("CourtReserveClient constructor", () => {
         const options = optionsOf(new CourtReserveClient({ authPath: "./only-this.json" }));
 
         expect(options.authPath).toBe("./only-this.json");
-        expect(options.headless).toBe(true);
         expect(options.profileDir).toBe("./my-profile");
         expect(options.manualLogin).toBe(false);
     });

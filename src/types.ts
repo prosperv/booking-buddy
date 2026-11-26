@@ -7,7 +7,6 @@ export type Credentials = {
 };
 
 export type ClientOptions = {
-    headless?: boolean;
     authPath?: string;
     profileDir?: string;
     manualLogin?: boolean;

@@ -42,7 +42,7 @@ async function launchWithPort(value: string | undefined): Promise<LaunchOptions>
 
     launchPersistentContext.mockResolvedValue(fakeContext());
     const browser = await import("../src/browser");
-    await browser.launchPersistentContext(true);
+    await browser.launchPersistentContext();
 
     expect(launchPersistentContext).toHaveBeenCalledTimes(1);
     const options = launchPersistentContext.mock.calls[0][1] as LaunchOptions;
@@ -73,9 +73,9 @@ describe("launchPersistentContext", () => {
         expect((await launchWithPort("9222")).args).toEqual(["--remote-debugging-port=9222"]);
     });
 
-    it("still forwards headless and the null viewport alongside the flags", async () => {
+    it("always launches headed, forwarding the null viewport alongside the flags", async () => {
         const options = await launchWithPort("9222");
-        expect(options.headless).toBe(true);
+        expect(options.headless).toBe(false);
         expect(options.viewport).toBeNull();
     });
 });

@@ -17,7 +17,7 @@ The default config is the machine-local `/home/pvan/bot.test.config.json` outsid
 Rules:
 
 - **Never drop `--dry-run`.** Without it the run edits live courts. This is the one irreversible command in the repo.
-- `--headed` only if asked; the default headless run is the one the systemd timer uses.
+- The browser always runs headed; there is no headless option.
 - **Never read** `bot.config.json`, `auth.json`, `credentials.env`, or anything under `my-profile/`. They are secrets; the permission block is a guardrail, not a boundary.
 
 What the dry run does and does not do: it loads every job's roster, opens a browser, and reads live bookings (`bot/ensure-roster.ts:233`), then plans the split and skips only the save loop. So it needs `auth.json` and network, but it cannot change a court.
