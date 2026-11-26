@@ -49,11 +49,17 @@ CourtReserve "My Reservations" page (`app.courtreserve.com/Online/Bookings/List/
 
 ## Fixtures
 
-- `one-booking-two-people.html` — one editable booking ("Edit Reservation").
-- `no-booking.html` — no booking cards.
-- `booking-by-other-people.html` — three bookings: one added by someone else
-  ("Details" button, not editable) and two owned by the current user
-  ("Edit Reservation" button).
+- `bookings-nov.html` — the **current** bookings list markup (Nov 2026
+  redesign): four owned "Edit Reservation" cards, class-based
+  (`booking-card-desktop`, icon + `.row-text` rows) instead of `data-testid`.
+  Read by `booking.test.ts` for scraping.
+- `one-booking-two-people.html` — **legacy** (pre-redesign) single editable
+  booking. Still read by `auth.test.ts` / `login.test.ts` for URL/redirect
+  checks, but no longer the scraping fixture.
+- `no-booking.html` — no booking cards (legacy markup; still used to exercise
+  the empty-list path via its `data-testid="no-bookings"` marker).
+- `booking-by-other-people.html` — **legacy** three-bookings fixture (one
+  "Details", two "Edit Reservation"). No test reads it since the redesign.
 - `not-logged-in.html` — the header nav from the unauthenticated portal home
   (`/Online/Portal/Index/7031`), which renders the `LOG IN` link to
   `/Online/Account/LogIn/7031`. Used to test login-state detection.
@@ -64,8 +70,17 @@ CourtReserve "My Reservations" page (`app.courtreserve.com/Online/Bookings/List/
   `edit-modal.html`, `player-options.html`, `no-player-options.html`,
   `player-added.html`, `confirm-dialog.html`, `reservation-confirmed.html`,
   `reservation-detail.html`. (`two-bookings.html` is not read by any test.)
+  `edit-modal.html` / `player-added.html` / `reservation-detail.html` were
+  recut Nov 2026: the modal roster is now a plain `<table>` (rows no longer
+  carry `reservation-player-row-*`), names carry emoji indicators, and the
+  detail page's names dropped `player-full-name` for a text-anchored
+  "Players (N)" section. `player-options.html` / `no-player-options.html` /
+  `confirm-dialog.html` / `reservation-confirmed.html` are still the pre-
+  redesign markup (the search dropdown and confirmation dialog were not in the
+  Nov captures).
 - `removing-player/` — `modal-player-list.html` and `modal-player-removed.html`,
-  the `data-testid="member-table"` grid before and after a removal.
+  the modal roster table before and after a removal (recut Nov 2026; the old
+  `data-testid="member-table"` grid is gone).
 - `reserving-courts/` — captures of the book-a-court flow. Gitignored, no
   functional test reads them; reference only.
 
