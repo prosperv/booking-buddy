@@ -215,17 +215,19 @@ async function main(): Promise<void> {
     console.log("  x  — save auth/profile and exit");
     console.log("  Ctrl+C — save auth/profile and exit");
 
+    if (process.stdin.isTTY) process.stdin.setRawMode(true);
     readline.emitKeypressEvents(process.stdin);
-    process.stdin.setRawMode(true);
     process.stdin.resume();
 
-    const onKeypress = (_str: string, key: readline.Key): void => {
+    const onKeypress = (str: string, key: readline.Key): void => {
         if (key && key.ctrl && key.name === "c") {
             void shutdown(130);
             return;
         }
-        const name = key && key.name ? key.name.toLowerCase() : String(_str).toLowerCase();
+        const raw = (str && str.length === 1 ? str : key && key.name ? key.name : str) || "";
+        const name = raw.toLowerCase();
         if (name === "y") {
+            console.log("y pressed — capturing…");
             enqueueSave();
         } else if (name === "x") {
             void shutdown(0);
