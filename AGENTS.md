@@ -261,16 +261,17 @@ behavior. What's load-bearing here:
 
 ## Gotchas
 - **Member ids come from a request the page makes on its own.** The member search
-  is a Kendo ComboBox filtering via `Api_Reservation_GetMembersToPlayWith`, whose
-  records carry `MemberId` / `OrgMemberId` / `DisplayName`. The dropdown renders
-  the same records in the same order and states this itself: every
-  `#OwnersDropdown_listbox li.k-list-item` carries `data-offset-index` equal to
-  its index in the payload. `src/member-search.ts` records the payload per page
-  and `readPlayerOptions` pairs the two **by that attribute, and only when the
-  counts match exactly** — the names are always the source of truth, and ids are
-  an enrichment that a renamed endpoint or reordered payload silently drops.
-  Nothing waits on this request: the dropdown cannot render before it lands, so
-  by the time `readPlayerOptions` has waited for the DOM the payload is there.
+  input filters via `Api_Reservation_GetMembersToPlayWith`, whose records carry
+  `MemberId` / `OrgMemberId` / `DisplayName`. The redesigned dropdown renders one
+  `div.acss-1dafozi` per result with **no id in the DOM** — the options no longer
+  carry the `reservation-additional-player-option-<id>` testid they used to, and
+  the results container dropped `reservation-additional-player-results`.
+  `src/member-search.ts` records the payload per page and `readPlayerOptions` pairs
+  the two **by order, and only when the counts match exactly** — the names are
+  always the source of truth, and ids are an enrichment that a renamed endpoint,
+  reordered payload, or a count mismatch silently drops. Nothing waits on this
+  request: the dropdown cannot render before its response lands, so by the time
+  `readPlayerOptions` has waited for the DOM the payload is there.
 - **The member search is a case-insensitive substring match server-side** —
   `operator=contains` with `ignoreCase=true` on `DisplayName`. So searching
   `"Lee Chong Wei"` returns a member registered as `LEE CHONG WEI` *and* another
@@ -518,9 +519,10 @@ behavior. What's load-bearing here:
   `test/data/README` and `/recapture` (`test/data/recapture.ts`), which decodes
   the quoted-printable MHTML part and slices it; the committed fixtures are
   hand-trimmed subsets of that slice, not byte-exact output.
-- The captures contain no JavaScript, so the interactive chain (Kendo ComboBox,
-  sweetalert2 confirm, member-search XHR, save POST) is untestable offline and
-  gated on a live run; `saveReservation` only asserts HTTP status.
+- The captures contain no JavaScript, so the interactive chain (the ant-design
+  search dropdown, the `.ant-modal-confirm` dialog, the member-search XHR, the
+  save POST) is untestable offline and gated on a live run; `saveReservation`
+  only asserts HTTP status.
 - `init()` / `ensureLoggedIn()` are likewise untestable offline — they launch a
   persistent context against the live site — so `test/functional/login.test.ts`
   covers the sequence they are built from (logged-out list → credential login →
@@ -528,11 +530,11 @@ behavior. What's load-bearing here:
 
 ## Residual risks (validated only by a live run)
 - `typePlayerSearch` uses `pressSequentially` with an 80ms per-char delay; a
-  bulk `fill()` collapses to one input event that the Kendo debounce drops.
+  bulk `fill()` collapses to one input event that the search's debounce drops.
 - Member-search XHR is undiscoverable from captures, so option selection keys
-  off the rendered `#OwnersDropdown_listbox li.k-list-item` DOM. The ids in
-  `src/member-search.ts` are an **enrichment** of that DOM, never a replacement:
-  see the Gotchas entry on member ids for the pairing and the fallback.
+  off the rendered `div.acss-1dafozi` DOM. The ids in `src/member-search.ts` are
+  an **enrichment** of that DOM, never a replacement: see the Gotchas entry on
+  member ids for the pairing and the fallback.
 - `humanClick` retries a target that moved (detached / not stable / not visible /
   intercepts pointer events), 3 attempts, because CourtReserve re-renders the
   member table from its own async cost recalculation the moment a player is added

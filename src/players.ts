@@ -3,6 +3,7 @@ import { courtReserveOrgId, courtReserveUrl, courtReserveUpdateMyReservationUrl,
 import { captureFailure } from "./capture";
 import { humanClick } from "./interactions";
 import { loggerFor } from "./log-context";
+import { memberSearchRecords } from "./member-search";
 import { navigateTo } from "./navigation";
 import { delay, pauseForAction } from "./utils";
 
@@ -59,14 +60,16 @@ export function searchNameError(name: string): string | null {
 /**
  * One entry in the member-search dropdown, as rendered.
  *
- * In the new CourtReserve UI the dropdown options carry the member id directly
- * in their `data-testid` (`reservation-additional-player-option-<id>`), so ids
- * are always available when a search returns results.
+ * `memberId` is the CourtReserve id behind the name, read from the member
+ * search the page already made (see `src/member-search.ts`). It is optional
+ * because the payload is optional: when it is missing — the endpoint changed, or
+ * the page made no search — every option simply has no id and matching falls
+ * back to names.
  */
 export type MemberOption = {
     /** The name as rendered in the dropdown, which is what gets clicked and logged. */
     displayName: string;
-    /** CourtReserve `MemberId`, parsed from the option's `data-testid`. */
+    /** CourtReserve `MemberId`, when the search payload could be paired with the rendered options. */
     memberId?: number;
 };
 
@@ -314,28 +317,41 @@ export async function clearMemberSearch(modal: Locator): Promise<void> {
 }
 
 /**
- * Waits until the member-search results appear, then returns the visible
- * option names (with ids parsed from their testids).
+ * Waits for the member-search dropdown to render, then returns the visible
+ * option names, enriched with the ids behind them from the page's own
+ * member-search payload.
+ *
+ * The redesigned dropdown dropped the testids it used to carry
+ * (`reservation-additional-player-results` / `reservation-additional-player-
+ * option-<id>`): the results are now a body-level popup whose options are
+ * `div.acss-1dafozi`, and the member id is no longer in the DOM. So the names
+ * are read from those divs and the ids are paired back from
+ * `memberSearchRecords` — by order, and only when the record and option counts
+ * match exactly, since a mismatch means the payload is for a different search
+ * and an id paired to the wrong name would book the wrong person. The names
+ * stay the source of truth either way.
  */
 export async function readPlayerOptions(page: Page): Promise<MemberOption[]> {
-    const results = page.locator('[data-testid="reservation-additional-player-results"]');
+    const optionLocators = page.locator("div.acss-1dafozi");
     try {
-        await results.waitFor({ state: "visible", timeout: 10000 });
-    } catch (err) {
-        // Results may already be absent; fall through to empty list.
+        await optionLocators.first().waitFor({ state: "visible", timeout: 10000 });
+    } catch {
+        // No results rendered; fall through to an empty list.
     }
 
-    const optionLocators = page.locator('[data-testid^="reservation-additional-player-option-"]');
-    const count = await optionLocators.count();
-    const options: MemberOption[] = [];
-    for (let i = 0; i < count; i++) {
-        const el = optionLocators.nth(i);
-        const testId = (await el.getAttribute("data-testid")) ?? "";
-        const idMatch = testId.match(/reservation-additional-player-option-(\d+)/);
-        const memberId = idMatch ? Number(idMatch[1]) : undefined;
-        const displayName = (await el.innerText()).replace(/\s+/g, " ").trim();
-        options.push(memberId === undefined ? { displayName } : { displayName, memberId });
+    const rendered: string[] = [];
+    for (let i = 0; i < (await optionLocators.count()); i++) {
+        rendered.push((await optionLocators.nth(i).innerText()).replace(/\s+/g, " ").trim());
     }
+
+    const records = memberSearchRecords(page);
+    const pairable = records !== undefined && records.length === rendered.length;
+    const ids = pairable && records ? records.map((r) => r.MemberId) : [];
+
+    const options: MemberOption[] = rendered.map((displayName, i) => {
+        const memberId = ids[i];
+        return memberId === undefined ? { displayName } : { displayName, memberId };
+    });
 
     const logger = loggerFor(page);
     if (options.length === 0) {
@@ -344,7 +360,7 @@ export async function readPlayerOptions(page: Page): Promise<MemberOption[]> {
         logger.debug("member-search results", {
             event: "member-search",
             count: options.length,
-            idsResolved: true,
+            idsResolved: pairable,
             options: options.map((o) => (o.memberId === undefined ? o.displayName : `${o.displayName} (${o.memberId})`)),
         });
     }
@@ -352,7 +368,7 @@ export async function readPlayerOptions(page: Page): Promise<MemberOption[]> {
 }
 
 export async function selectPlayerOption(page: Page, index: number): Promise<void> {
-    const option = page.locator('[data-testid^="reservation-additional-player-option-"]').nth(index);
+    const option = page.locator("div.acss-1dafozi").nth(index);
     loggerFor(page).info("click player option", { event: "click", target: "player option", index });
     await humanClick(option);
 }

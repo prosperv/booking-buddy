@@ -3,16 +3,16 @@ import type { BrowserContext, Page } from "playwright";
 /**
  * CourtReserve's member search, as the server sees it.
  *
- * The member search is a request the page makes on its own — the Kendo
- * ComboBox behind `input[name="OwnersDropdown_input"]` filters as you type — so
- * the ids of the matching members are on the wire whether or not the bot looks
- * for them. This records them so a search can be resolved by member id rather
- * than by display name, which is the only way to pick between two members the
- * club's booking system lists under the same name.
+ * The member search is a request the page makes on its own — the search input
+ * behind `[data-testid="reservation-additional-player-search"]` filters as you
+ * type — so the ids of the matching members are on the wire whether or not the
+ * bot looks for them. This records them so a search can be resolved by member
+ * id rather than by display name, which is the only way to pick between two
+ * members the club's booking system lists under the same name.
  *
- * Selection otherwise reads the rendered `#OwnersDropdown_listbox li.k-list-item`
- * DOM, which is the stable surface. The payload here is the fragile one: it is
- * an undocumented endpoint whose records could reorder, drop a field, or
+ * Selection otherwise reads the rendered `div.acss-1dafozi` options, which is
+ * the stable surface. The payload here is the fragile one: it is an
+ * undocumented endpoint whose records could reorder, drop a field, or
  * disappear entirely. So it is only ever used to *enrich* the DOM options, and
  * only when the two agree exactly on how many results there are — see
  * `memberSearchRecords`. When they disagree the ids are withheld and matching

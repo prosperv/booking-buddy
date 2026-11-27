@@ -122,12 +122,12 @@ describe("functional: add-player steps", () => {
 
             const options = await readPlayerOptions(page);
 
-            expect(options).toHaveLength(10);
-            expect(options[0].displayName).toBe("Bryan Cheong 🏓🥒⚽");
-            expect(names(options)).toContain("Bryan Yap");
+            expect(options).toHaveLength(7);
+            expect(options[0].displayName).toBe("Lin Dan");
+            expect(names(options)).toContain("Anthony Ginting");
         });
 
-        it("reports names only when the member-search payload was not captured", async () => {
+        it("reports names only when no member-search payload was captured", async () => {
             // A fixture loads static markup, so no search request is ever made and
             // there is nothing to pair ids with. This is the degraded path, and it
             // has to keep working: the ids are an enrichment, not a requirement.
@@ -135,7 +135,7 @@ describe("functional: add-player steps", () => {
 
             const options = await readPlayerOptions(page);
 
-            expect(options.every((o) => o.memberId !== undefined)).toBe(true);
+            expect(options.every((o) => o.memberId === undefined)).toBe(true);
         });
 
         it("returns an empty list when the dropdown shows no data", async () => {

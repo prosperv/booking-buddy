@@ -74,10 +74,13 @@ CourtReserve "My Reservations" page (`app.courtreserve.com/Online/Bookings/List/
   recut Nov 2026: the modal roster is now a plain `<table>` (rows no longer
   carry `reservation-player-row-*`), names carry emoji indicators, and the
   detail page's names dropped `player-full-name` for a text-anchored
-  "Players (N)" section. `player-options.html` / `no-player-options.html` /
-  `confirm-dialog.html` / `reservation-confirmed.html` are still the pre-
-  redesign markup (the search dropdown and confirmation dialog were not in the
-  Nov captures).
+  "Players (N)" section. `player-options.html` was recut Nov 2026 too: the
+  search dropdown dropped its `reservation-additional-player-results` /
+  `-option-<id>` testids, so the options are now `div.acss-1dafozi` and the
+  member ids come from the member-search payload rather than the DOM.
+  `no-player-options.html` / `confirm-dialog.html` / `reservation-confirmed.html`
+  are still the pre-redesign markup (the no-results dropdown and the
+  confirmation dialog were not in the Nov captures).
 - `removing-player/` — `modal-player-list.html` and `modal-player-removed.html`,
   the modal roster table before and after a removal (recut Nov 2026; the old
   `data-testid="member-table"` grid is gone).
