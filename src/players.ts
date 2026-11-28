@@ -261,37 +261,6 @@ export async function removeMemberFromModal(modal: Locator, name: string): Promi
     return { status: "removed", name: match.name };
 }
 
-/**
- * Player names from the reservation detail page's persisted roster.
- */
-export async function readDetailPlayers(page: Page): Promise<string[]> {
-    // The detail page lists the persisted roster under a "Players (N)" heading;
-    // the redesign dropped the per-name testid, so anchor on that heading and
-    // read the leaf name <span>s in the list that follows it. `.last()` selects
-    // the innermost of the two nested divs whose text is exactly "Players (N)";
-    // the player list is its parent's next sibling. The organizer's cost/status
-    // cell is the only other span there — it has a nested <div> and carries
-    // "$…"/"Paid" text — so skip leaf spans that look like that.
-    const heading = page.locator("div", { hasText: /^Players \(\d+\)$/ }).last();
-    const list = heading.locator("xpath=../following-sibling::div[1]");
-    const spans = list.locator("span");
-    const players: string[] = [];
-    for (let i = 0; i < (await spans.count()); i += 1) {
-        const span = spans.nth(i);
-        if ((await span.locator(":scope > *").count()) > 0) continue;
-        const text = (await span.innerText()).replace(/\s+/g, " ").trim();
-        if (!text || text.startsWith("$") || /^(paid|unpaid|pending)$/i.test(text)) continue;
-        players.push(text);
-    }
-    loggerFor(page).debug("roster read", {
-        event: "roster-read",
-        source: "detail",
-        count: players.length,
-        players,
-    });
-    return players;
-}
-
 export async function typePlayerSearch(modal: Locator, name: string): Promise<void> {
     loggerFor(modal.page()).info("typed search", { event: "typed-search", name });
     const input = modal.locator('[data-testid="reservation-additional-player-search"] input');

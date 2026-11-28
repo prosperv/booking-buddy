@@ -375,8 +375,10 @@ behavior. What's load-bearing here:
 - `addPlayer*`/`removePlayer*`/`swap*` all run inside `withEditModal` on a
   throwaway `context.newPage()` that is closed in `finally`, so `this.page` stays
   on the bookings list and a later `getCurrentBookings()` still works. The modal
-  is saved only if the pending roster actually changed, then re-navigated to the
-  detail page and re-read. `swapPlayersOnBooking` seeds its add loop from the
+  is saved only if the pending roster actually changed, and the post-edit roster
+  is read from the modal itself before the save (never the detail page, whose
+  names carry trailing markers the modal doesn't render).
+  `swapPlayersOnBooking` seeds its add loop from the
   **post-removal** roster, so a just-removed name isn't reported `already-added`.
 - Per-player problems (not found, ambiguous, too short, already added,
   not-removable) are returned in the result; structural failures (no session,
@@ -545,9 +547,10 @@ behavior. What's load-bearing here:
 - After save the edit modal is swapped in place for a "Reservation Confirmed"
   screen (only when the detail page was reached directly — empty
   `document.referrer`; otherwise the site navigates away and it never appears).
-  The site also fires an async `reloadReservationDetail()`, so the
-  `readDetailPlayers` right after the re-navigation may still see the pre-save
-  roster.
+  The site also fires an async `reloadReservationDetail()`. The final roster is
+  now read from the edit modal *before* the save (the modal renders member names
+  without the trailing markers the detail page and booking card show), so that
+  async detail re-render no longer races the roster read.
 - `loginWithCredentials` detects success purely by the page redirecting off
   `/Online/Account/LogIn/` within 10s (the login form is an Ant Design JS/XHR
   submit with no `action`), so the exact submit/redirect timing and any

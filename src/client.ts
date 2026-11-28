@@ -32,7 +32,6 @@ import {
     normalizePlayerName,
     openEditReservationModal,
     openReservationDetail,
-    readDetailPlayers,
     readModalPlayers,
     readPlayerOptions,
     removeMemberFromModal,
@@ -562,10 +561,11 @@ export class CourtReserveClient {
     /**
      * Opens the edit-reservation modal on a throwaway page and runs `run`
      * inside it. `run` reports whether the pending roster changed; when it did
-     * the modal is saved once and the persisted detail roster is returned,
-     * otherwise the modal is closed unsaved and `booking.players` is returned.
-     * The throwaway page is always closed in `finally`, leaving `this.page` (the
-     * bookings list) untouched for later `getCurrentBookings()` calls.
+     * the modal is saved once and the modal's own (post-edit) roster is
+     * returned, otherwise the modal is closed unsaved and `booking.players` is
+     * returned. The throwaway page is always closed in `finally`, leaving
+     * `this.page` (the bookings list) untouched for later `getCurrentBookings()`
+     * calls.
      */
     private async withEditModal(
         booking: Booking,
@@ -614,9 +614,15 @@ export class CourtReserveClient {
                 // dropdown open on top of it), and Save has been seen to not
                 // post at all from that state.
                 await clearMemberSearch(modal);
+                // The edit modal's member table is the roster the bot just
+                // edited, so it is the source of truth for who is on the court.
+                // The detail page (and the booking card) render trailing
+                // markers the modal does not — "Peter Nguyen ??" / "Peter
+                // Nguyen 🐧" — so read the names from the modal here, before
+                // the save swaps it for the confirmation screen, rather than
+                // re-navigating to the detail page and scraping its names.
+                const players = await readModalPlayers(modal);
                 const confirmed = await saveReservation(page);
-                await openReservationDetail(page, booking.bookingId);
-                const players = await readDetailPlayers(page);
                 this.logger.info("reservation saved", {
                     event: "modal-saved",
                     bookingId: booking.bookingId,

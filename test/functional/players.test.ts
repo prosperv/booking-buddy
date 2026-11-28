@@ -6,7 +6,6 @@ import {
     confirmAddPlayer,
     openEditReservationModal,
     openReservationDetail,
-    readDetailPlayers,
     readModalPlayers,
     readPlayerOptions,
     removeMemberFromModal,
@@ -89,17 +88,6 @@ describe("functional: add-player steps", () => {
 
             expect(players).toHaveLength(12);
             expect(players).toContain("Lee Zii Jia");
-        });
-    });
-
-    describe("readDetailPlayers", () => {
-        it("reads the persisted roster from the detail page", async () => {
-            await loadFixture(page, "adding-player/reservation-detail.html");
-
-            const players = await readDetailPlayers(page);
-
-            expect(players).toHaveLength(11);
-            expect(players[0]).toBe("Lin Dan");
         });
     });
 
