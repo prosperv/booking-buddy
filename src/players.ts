@@ -104,6 +104,17 @@ export function matchPlayerOption(options: MemberOption[], query: string, member
         return { status: "id-not-found", candidates: describeCandidates(options) };
     }
 
+    // Exact, case-sensitive match on the rendered name. The search can return
+    // two members whose names differ only in case ("PHUONG TRUONG" vs "Phuong
+    // Truong"); the roster's exact spelling picks the right one. A member id
+    // used to be the only disambiguator, but ids are no longer reliable, so the
+    // exact spelling is now the primary signal.
+    const trimmedQuery = query.trim();
+    const exactCase = options.filter((o) => o.displayName.trim() === trimmedQuery);
+    if (exactCase.length === 1) {
+        return { status: "exact", name: exactCase[0].displayName.trim(), index: options.indexOf(exactCase[0]) };
+    }
+
     const q = normalizePlayerName(query);
     const indexed = options.map((o, index) => ({
         raw: o.displayName.trim(),

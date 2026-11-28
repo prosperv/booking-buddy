@@ -274,15 +274,16 @@ behavior. What's load-bearing here:
   `readPlayerOptions` has waited for the DOM the payload is there.
 - **The member search is a case-insensitive substring match server-side** —
   `operator=contains` with `ignoreCase=true` on `DisplayName`. So searching
-  `"Lee Chong Wei"` returns a member registered as `LEE CHONG WEI` *and* another
-  as `Lee Chong Wei`: two distinct members, identical initials, no phone on file.
-  `matchPlayerOption` normalizes both sides and calls that `ambiguous`, which is
-  correct — a case-sensitive matcher would silently pick one of two people.
-  `nameMap` with a **number** value is the way out: see `bot/name-map.ts`, where
-  an id ends the identity chain rather than aliasing to it (an id is a selection
-  constraint, not another spelling of the name, and `normalizePlayerName` on a
-  number would throw). Ids fix *selection* only — booking cards expose no member
-  ids, so `already-added` and removal remain name-based.
+  `"Phuong Truong"` returns a member registered as `PHUONG TRUONG` *and* another
+  as `Phuong Truong`: two distinct members, identical initials, no phone on file.
+  `matchPlayerOption` tries a **case-sensitive exact match first**, so the
+  roster's exact spelling picks the right one of the two, then falls back to the
+  normalized (case-folded) exact/substring match — which reports `ambiguous`
+  rather than guessing when the spelling matches neither. A `nameMap` **number**
+  (a CourtReserve `MemberId`) still pins a member outright when one is known
+  (see `bot/name-map.ts`), but ids have proven unstable, so exact spelling is
+  the primary disambiguator. Ids fix *selection* only — booking cards expose no
+  member ids, so `already-added` and removal remain name-based.
 - **One court's failure must not abort the rest.** Both halves of that live in
   `bot/ensure-roster.ts`: `saveReservation` returns a `confirmed` flag instead of
   throwing when no save response is seen (`SAVE_TIMEOUT_MS`, default 30s), and

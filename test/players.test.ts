@@ -66,6 +66,36 @@ describe("matchPlayerOption", () => {
         expect(matchPlayerOption(options, "lee zii jiaa ??").status).toBe("exact");
     });
 
+    it("disambiguates two case-variant members by the query's exact spelling", () => {
+        // Two members whose names differ only in case: an id used to be the
+        // only way to tell them apart, but the roster's exact spelling is now
+        // the primary signal.
+        const caseVariants: MemberOption[] = [
+            { displayName: "PHUONG TRUONG", memberId: 661539 },
+            { displayName: "Phuong Truong", memberId: 6227635 },
+        ];
+        expect(matchPlayerOption(caseVariants, "Phuong Truong")).toEqual({
+            status: "exact",
+            name: "Phuong Truong",
+            index: 1,
+        });
+        expect(matchPlayerOption(caseVariants, "PHUONG TRUONG")).toEqual({
+            status: "exact",
+            name: "PHUONG TRUONG",
+            index: 0,
+        });
+    });
+
+    it("still reports ambiguous when the spelling matches neither case variant", () => {
+        const caseVariants: MemberOption[] = [
+            { displayName: "PHUONG TRUONG", memberId: 661539 },
+            { displayName: "Phuong Truong", memberId: 6227635 },
+        ];
+        // No exact-spelling match, but both normalize equal — so no id means the
+        // caller has to pick a spelling (or an id) rather than guess.
+        expect(matchPlayerOption(caseVariants, "phuong truong").status).toBe("ambiguous");
+    });
+
     it("returns a unique substring match", () => {
         expect(matchPlayerOption(options, "Chen")).toEqual({
             status: "unique",
